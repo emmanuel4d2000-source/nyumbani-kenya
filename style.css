@@ -9,3 +9,9 @@ main { padding: 16px; display: grid; gap: 16px; }
 .btn { display: inline-block; margin-top: 10px; background: #25d366; color: #fff; padding: 10px 14px; border-radius: 6px; text-decoration: none; }
 .landlord { padding: 24px 16px; text-align: center; background: #fff; }
 footer { padding: 16px; text-align: center; font-size: 13px; color: #666; }
+
+.page { max-width: 700px; margin: 0 auto; padding: 24px 16px; background: #fff; }
+.page h2 { margin: 18px 0 8px; color: #0a6e4f; }
+.page p, .page ul { margin-bottom: 12px; }
+.page ul { padding-left: 20px; }
+footer a { color: #0a6e4f; margin: 0 6px; }
