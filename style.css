@@ -15,3 +15,13 @@ footer { padding: 16px; text-align: center; font-size: 13px; color: #666; }
 .page p, .page ul { margin-bottom: 12px; }
 .page ul { padding-left: 20px; }
 footer a { color: #0a6e4f; margin: 0 6px; }
+.card { margin-bottom: 10px; }
+.gallery { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; }
+.gallery img { height: 140px; border-radius: 6px; }
+video { width: 100%; border-radius: 6px; margin-top: 8px; }
+.form { display: grid; gap: 10px; margin-bottom: 20px; }
+.form input, .form select, .form textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+.msg { padding: 10px; border-radius: 6px; background: #e6f4ee; margin: 10px 0; }
+.err { background: #fde8e8; }
+button.btn { border: 0; font-size: 16px; cursor: pointer; }
+.hidden { display: none; }

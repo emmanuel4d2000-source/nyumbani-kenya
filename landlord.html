@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Landlord Login | Nyumbani Kenya</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Nyumbani Kenya</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="index.html#listings">Listings</a>
+    <a href="landlord.html">Landlord login</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+</header>
+
+<div class="page">
+  <div id="msg" class="msg hidden"></div>
+
+  <section id="authBox">
+    <h2>Landlord account</h2>
+    <form id="authForm" class="form">
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="password" id="password" placeholder="Password (min 6 characters)" minlength="6" required>
+      <button class="btn" type="submit">Log in</button>
+      <button class="btn" type="button" id="signupBtn" style="background:#0a6e4f">Create account</button>
+    </form>
+  </section>
+
+  <section id="dash" class="hidden">
+    <p>Logged in as <strong id="who"></strong>
+      <button class="btn" id="logoutBtn" style="background:#666;padding:6px 10px">Log out</button></p>
+    <h2>Add a house</h2>
+    <form id="houseForm" class="form">
+      <input id="title" placeholder="Title e.g. 1 Bedroom, Kapsoya" required>
+      <input id="area" placeholder="Area e.g. Kapsoya" required>
+      <input id="rent" type="number" min="500" placeholder="Monthly rent (Ksh)" required>
+      <select id="bedrooms">
+        <option value="0">Bedsitter / Single room</option>
+        <option value="1" selected>1 bedroom</option>
+        <option value="2">2 bedrooms</option>
+        <option value="3">3 bedrooms</option>
+        <option value="4">4 bedrooms</option>
+      </select>
+      <input id="phone" type="tel" placeholder="WhatsApp number e.g. 0712345678" required>
+      <textarea id="description" rows="3" placeholder="Water, parking, security, deposit..."></textarea>
+      <label>Photos (up to 5): sitting room, kitchen, bedroom, bathroom
+        <input id="photos" type="file" accept="image/*" multiple required></label>
+      <label>Video of the surroundings (max 2 minutes, 50 MB)
+        <input id="video" type="file" accept="video/*"></label>
+      <button class="btn" type="submit" id="submitBtn">Submit for approval</button>
+    </form>
+    <h2>My listings</h2>
+    <div id="mine"></div>
+  </section>
+</div>
+
+<footer>
+  <a href="about.html">About</a> <a href="contact.html">Contact</a> <a href="privacy.html">Privacy Policy</a>
+  <p>&copy; 2026 Nyumbani Kenya. Eldoret, Kenya.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const BUCKET = "house-media";
+const MAX_PHOTOS = 5, MAX_VIDEO_MB = 50, MAX_VIDEO_SECONDS = 120;
+const $ = id => document.getElementById(id);
+
+function say(text, isError) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg" + (isError ? " err" : "");
+}
+
+async function refresh() {
+  const { data } = await sb.auth.getSession();
+  const user = data.session && data.session.user;
+  $("authBox").classList.toggle("hidden", !!user);
+  $("dash").classList.toggle("hidden", !user);
+  if (user) { $("who").textContent = user.email; loadMine(user.id); }
+}
+
+$("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({
+    email: $("email").value, password: $("password").value });
+  if (error) return say(error.message, true);
+  say("Logged in.");
+  refresh();
+});
+
+$("signupBtn").addEventListener("click", async () => {
+  const email = $("email").value, password = $("password").value;
+  if (!email || password.length < 6) return say("Enter an email and a password of at least 6 characters.", true);
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error) return say(error.message, true);
+  if (data.session) { say("Account created."); refresh(); }
+  else say("Account created. Check your email, tap the confirmation link, then log in.");
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await sb.auth.signOut();
+  say("Logged out.");
+  refresh();
+});
+
+function compress(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob(b => b ? resolve(b) : reject(new Error("Could not read a photo")), "image/jpeg", 0.8);
+    };
+    img.onerror = () => reject(new Error("Could not read a photo"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function videoSeconds(file) {
+  return new Promise(resolve => {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => { URL.revokeObjectURL(v.src); resolve(v.duration); };
+    v.onerror = () => resolve(0);
+    v.src = URL.createObjectURL(file);
+  });
+}
+
+async function upload(path, blob, type) {
+  const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: type });
+  if (error) throw error;
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+$("houseForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $("submitBtn");
+  const photos = [...$("photos").files];
+  const video = $("video").files[0];
+  if (photos.length < 1 || photos.length > MAX_PHOTOS)
+    return say("Choose 1 to " + MAX_PHOTOS + " photos.", true);
+  if (video) {
+    if (video.size > MAX_VIDEO_MB * 1024 * 1024)
+      return say("Video is bigger than " + MAX_VIDEO_MB + " MB. Record a shorter clip or at lower quality.", true);
+    if (await videoSeconds(video) > MAX_VIDEO_SECONDS + 1)
+      return say("Video is longer than 2 minutes.", true);
+  }
+  btn.disabled = true;
+  say("Uploading... please wait and do not close this page.");
+  try {
+    const { data } = await sb.auth.getUser();
+    const uid = data.user.id, stamp = Date.now();
+    const urls = [];
+    for (let i = 0; i < photos.length; i++) {
+      const blob = await compress(photos[i]);
+      urls.push(await upload(uid + "/" + stamp + "-p" + i + ".jpg", blob, "image/jpeg"));
+    }
+    let videoUrl = null;
+    if (video) {
+      const ext = (video.name.split(".").pop() || "mp4").toLowerCase();
+      videoUrl = await upload(uid + "/" + stamp + "-v." + ext, video, video.type || "video/mp4");
+    }
+    const { error } = await sb.from("listings").insert({
+      owner_id: uid,
+      title: $("title").value.trim(),
+      area: $("area").value.trim(),
+      rent: Number($("rent").value),
+      bedrooms: Number($("bedrooms").value),
+      phone: $("phone").value.trim(),
+      description: $("description").value.trim(),
+      photos: urls,
+      video: videoUrl
+    });
+    if (error) throw error;
+    $("houseForm").reset();
+    say("Submitted! Your listing will appear after we review it.");
+    loadMine(uid);
+  } catch (err) {
+    say("Something went wrong: " + err.message, true);
+  }
+  btn.disabled = false;
+});
+
+async function loadMine(uid) {
+  const { data, error } = await sb.from("listings").select("id,title,approved")
+    .eq("owner_id", uid).order("created_at", { ascending: false });
+  const box = $("mine");
+  box.textContent = "";
+  if (error || !data.length) { box.textContent = "No listings yet."; return; }
+  data.forEach(h => {
+    const row = document.createElement("div");
+    row.className = "card";
+    row.textContent = h.title + " — " + (h.approved ? "Live" : "Waiting for approval");
+    const del = document.createElement("button");
+    del.className = "btn";
+    del.textContent = "Delete";
+    del.style.background = "#b3261e";
+    del.style.marginLeft = "8px";
+    del.onclick = async () => {
+      if (confirm("Delete this listing?")) {
+        await sb.from("listings").delete().eq("id", h.id);
+        loadMine(uid);
+      }
+    };
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+refresh();
+</script>
+</body>
+</html>
