@@ -37,7 +37,11 @@
     <h2>Add a house</h2>
     <form id="houseForm" class="form">
       <input id="title" placeholder="Title e.g. 1 Bedroom, Kapsoya" required>
-      <input id="area" placeholder="Area e.g. Kapsoya" required>
+      <input id="town" placeholder="Town e.g. Eldoret" required>
+<input id="estate" placeholder="Estate / area e.g. Kapsoya" required>
+<input id="center" placeholder="Center e.g. Kapsoya Center">
+<input id="miniCenter" placeholder="Mini-center / stage e.g. Kona Mbaya">
+<textarea id="landmark" rows="2" placeholder="Other directions: near which school, church, shop or road"></textarea>
       <input id="rent" type="number" min="500" placeholder="Monthly rent (Ksh)" required>
       <select id="bedrooms">
         <option value="0">Bedsitter / Single room</option>
@@ -174,7 +178,11 @@ $("houseForm").addEventListener("submit", async e => {
     const { error } = await sb.from("listings").insert({
       owner_id: uid,
       title: $("title").value.trim(),
-      area: $("area").value.trim(),
+      town: $("town").value.trim(),
+      estate: $("estate").value.trim(),
+      center: $("center").value.trim(),
+      mini_center: $("miniCenter").value.trim(),
+      landmark: $("landmark").value.trim(),
       rent: Number($("rent").value),
       bedrooms: Number($("bedrooms").value),
       phone: $("phone").value.trim(),

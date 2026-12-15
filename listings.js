@@ -1,5 +1,7 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const box = document.getElementById("listings");
+const q = document.getElementById("q");
+let all = [];
 
 function wa(phone) {
   let p = String(phone).replace(/\D/g, "");
@@ -13,13 +15,22 @@ function el(tag, cls, text) {
   if (text) e.textContent = text;
   return e;
 }
-async function load() {
-  const { data, error } = await sb.from("listings").select("*")
-    .eq("approved", true).order("created_at", { ascending: false });
+function placeText(h) {
+  return [h.mini_center, h.center, h.estate, h.town].filter(Boolean).join(", ");
+}
+function searchText(h) {
+  return [h.title, h.town, h.estate, h.center, h.mini_center, h.landmark, h.area, h.description]
+    .filter(Boolean).join(" ").toLowerCase();
+}
+function render(list) {
   box.textContent = "";
-  if (error) { box.textContent = "Could not load listings. Please try again."; return; }
-  if (!data.length) { box.textContent = "No listings yet. Check back soon."; return; }
-  data.forEach(h => {
+  if (!list.length) {
+    box.textContent = all.length
+      ? "No houses match your search. Try a nearby estate, center or town."
+      : "No listings yet. Check back soon.";
+    return;
+  }
+  list.forEach(h => {
     const card = el("div", "card");
     if (h.photos && h.photos.length) {
       const g = el("div", "gallery");
@@ -32,7 +43,9 @@ async function load() {
     }
     card.appendChild(el("h3", "", h.title));
     card.appendChild(el("p", "price", "Ksh " + Number(h.rent).toLocaleString() + " / month"));
-    card.appendChild(el("p", "", h.area + (h.bedrooms === 0 ? " • Bedsitter" : " • " + h.bedrooms + " bedroom(s)")));
+    card.appendChild(el("p", "", "Location: " + (placeText(h) || h.area || "")));
+    card.appendChild(el("p", "", h.bedrooms === 0 ? "Bedsitter / single room" : h.bedrooms + " bedroom(s)"));
+    if (h.landmark) card.appendChild(el("p", "", "Directions: " + h.landmark));
     if (h.description) card.appendChild(el("p", "", h.description));
     if (h.video) {
       const v = document.createElement("video");
@@ -45,4 +58,19 @@ async function load() {
     box.appendChild(card);
   });
 }
+function applyFilter() {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  render(all.filter(h => {
+    const t = searchText(h);
+    return words.every(w => t.includes(w));
+  }));
+}
+async function load() {
+  const { data, error } = await sb.from("listings").select("*")
+    .eq("approved", true).order("created_at", { ascending: false });
+  if (error) { box.textContent = "Could not load listings. Please try again."; return; }
+  all = data;
+  applyFilter();
+}
+q.addEventListener("input", applyFilter);
 load();

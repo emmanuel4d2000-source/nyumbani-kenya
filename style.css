@@ -25,3 +25,5 @@ video { width: 100%; border-radius: 6px; margin-top: 8px; }
 .err { background: #fde8e8; }
 button.btn { border: 0; font-size: 16px; cursor: pointer; }
 .hidden { display: none; }
+.search { padding: 16px 16px 0; }
+.search input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; }
