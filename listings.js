@@ -16,15 +16,8 @@ function el(tag, cls, text) {
   if (text) e.textContent = text;
   return e;
 }
-function applyFilter() {
-  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-  const b = beds.value;
-  render(all.filter(h => {
-    const t = searchText(h);
-    const okText = words.every(w => t.includes(w));
-    const okBeds = b === "any" || (b === "4" ? h.bedrooms >= 4 : h.bedrooms === Number(b));
-    return okText && okBeds;
-  }));
+function placeText(h) {
+  return [h.mini_center, h.center, h.estate, h.town].filter(Boolean).join(", ");
 }
 function searchText(h) {
   return [h.title, h.town, h.estate, h.center, h.mini_center, h.landmark, h.area, h.description]
@@ -52,7 +45,7 @@ function render(list) {
     card.appendChild(el("h3", "", h.title));
     card.appendChild(el("p", "price", "Ksh " + Number(h.rent).toLocaleString() + " / month"));
     card.appendChild(el("p", "", "Location: " + (placeText(h) || h.area || "")));
-    card.appendChild(el("p", "", h.bedrooms === 0 ? "Bedsitter / single room" : h.bedrooms + " bedroom(s)"));
+    card.appendChild(el("p", "", h.bedrooms === -1 ? "Single room" : h.bedrooms === 0 ? "Bedsitter" : h.bedrooms + " bedroom(s)"));
     if (h.landmark) card.appendChild(el("p", "", "Directions: " + h.landmark));
     if (h.description) card.appendChild(el("p", "", h.description));
     if (h.video) {
@@ -68,9 +61,12 @@ function render(list) {
 }
 function applyFilter() {
   const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const b = beds.value;
   render(all.filter(h => {
     const t = searchText(h);
-    return words.every(w => t.includes(w));
+    const okText = words.every(w => t.includes(w));
+    const okBeds = b === "any" || (b === "4" ? h.bedrooms >= 4 : h.bedrooms === Number(b));
+    return okText && okBeds;
   }));
 }
 async function load() {
@@ -80,6 +76,6 @@ async function load() {
   all = data;
   applyFilter();
 }
-beds.addEventListener("change", applyFilter);
 q.addEventListener("input", applyFilter);
+beds.addEventListener("change", applyFilter);
 load();
