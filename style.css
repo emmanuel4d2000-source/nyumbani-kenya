@@ -27,3 +27,5 @@ button.btn { border: 0; font-size: 16px; cursor: pointer; }
 .hidden { display: none; }
 .search { padding: 16px 16px 0; }
 .search input { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; }
+.search { display: grid; gap: 10px; }
+.search select { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }

@@ -1,6 +1,7 @@
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const box = document.getElementById("listings");
 const q = document.getElementById("q");
+const beds = document.getElementById("beds");
 let all = [];
 
 function wa(phone) {
@@ -15,8 +16,15 @@ function el(tag, cls, text) {
   if (text) e.textContent = text;
   return e;
 }
-function placeText(h) {
-  return [h.mini_center, h.center, h.estate, h.town].filter(Boolean).join(", ");
+function applyFilter() {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const b = beds.value;
+  render(all.filter(h => {
+    const t = searchText(h);
+    const okText = words.every(w => t.includes(w));
+    const okBeds = b === "any" || (b === "4" ? h.bedrooms >= 4 : h.bedrooms === Number(b));
+    return okText && okBeds;
+  }));
 }
 function searchText(h) {
   return [h.title, h.town, h.estate, h.center, h.mini_center, h.landmark, h.area, h.description]
@@ -72,5 +80,6 @@ async function load() {
   all = data;
   applyFilter();
 }
+beds.addEventListener("change", applyFilter);
 q.addEventListener("input", applyFilter);
 load();
