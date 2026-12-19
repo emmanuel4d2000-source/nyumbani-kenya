@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report a Listing | Nyumbani Kenya</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Nyumbani Kenya</h1>
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="index.html#listings">Listings</a>
+    <a href="landlord.html">Landlord login</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+</header>
+<div class="page">
+  <h2>Report a listing</h2>
+  <p id="which"></p>
+  <div id="msg" class="msg hidden"></div>
+  <form id="reportForm" class="form">
+    <select id="reason" required>
+      <option value="">Why are you reporting?</option>
+      <option>Asked for money before viewing</option>
+      <option>Fake or misleading listing</option>
+      <option>House already rented</option>
+      <option>Wrong photos or price</option>
+      <option>Rude or abusive behaviour</option>
+      <option>Other</option>
+    </select>
+    <textarea id="details" rows="4" maxlength="1000" placeholder="Tell us what happened" required></textarea>
+    <input id="contact" maxlength="100" placeholder="Your phone or email (optional, only we see it)">
+    <button class="btn" type="submit" id="sendBtn">Send report</button>
+  </form>
+</div>
+<footer>
+  <a href="about.html">About</a> <a href="contact.html">Contact</a> <a href="privacy.html">Privacy Policy</a> <a href="terms.html">Terms</a>
+  <p>&copy; 2026 Nyumbani Kenya. Eldoret, Kenya.</p>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = x => document.getElementById(x);
+const raw = new URLSearchParams(location.search).get("id") || "";
+const lid = /^[0-9a-f-]{36}$/i.test(raw) ? raw : null;
+let title = null;
+
+function say(t, err) {
+  const m = $("msg");
+  m.textContent = t;
+  m.className = "msg" + (err ? " err" : "");
+}
+
+(async () => {
+  if (!lid) return;
+  const { data } = await sb.from("listings").select("title").eq("id", lid).maybeSingle();
+  if (data) { title = data.title; $("which").textContent = "Listing: " + title; }
+})();
+
+$("reportForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("sendBtn").disabled = true;
+  const { error } = await sb.from("reports").insert({
+    listing_id: lid,
+    listing_title: title,
+    reason: $("reason").value,
+    details: $("details").value.trim(),
+    reporter_contact: $("contact").value.trim() || null
+  });
+  if (error) say("Could not send the report. Please try again.", true);
+  else { say("Thank you. We will review your report."); $("reportForm").reset(); }
+  $("sendBtn").disabled = false;
+});
+</script>
+</body>
+</html>

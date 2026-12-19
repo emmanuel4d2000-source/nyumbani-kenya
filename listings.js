@@ -56,6 +56,9 @@ function render(list) {
     const a = el("a", "btn", "WhatsApp Landlord");
     a.href = "https://wa.me/" + wa(h.phone) + "?text=" + encodeURIComponent("Hi, I am interested in: " + h.title);
     card.appendChild(a);
+        const r = el("a", "report", "Report this listing");
+    r.href = "report.html?id=" + encodeURIComponent(h.id);
+    card.appendChild(r);
     box.appendChild(card);
   });
 }
